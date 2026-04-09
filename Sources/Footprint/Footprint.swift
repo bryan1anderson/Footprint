@@ -336,6 +336,7 @@ public protocol MemoryProvider {
 
 #if canImport(SwiftUI)
 import SwiftUI
+import Combine
 
 @available(iOS 13.0, macOS 10.15, tvOS 13.0, watchOS 6.0, visionOS 1.0, *)
 extension View {
@@ -397,6 +398,23 @@ extension View {
         }
     }
 
+}
+
+@available(iOS 16.0, macOS 12.0, tvOS 13.0, watchOS 6.0, visionOS 1.0, *)
+public extension Footprint {
+    static func stream() -> AsyncMapSequence<AsyncPublisher<NotificationCenter.Publisher>, Footprint.Memory.State?> {
+        NotificationCenter.default
+            .publisher(for: Footprint.memoryDidChangeNotification).values.map { note in
+                if let changes = note.userInfo?[Footprint.changesKey] as? Set<Footprint.ChangeType>,
+                   changes.contains(.pressure),
+                   let memory = note.userInfo?[Footprint.newMemoryKey] as? Footprint.Memory,
+                   let prevMemory = note.userInfo?[Footprint.oldMemoryKey] as? Footprint.Memory
+                {
+                    return memory.pressure
+                }
+                return nil
+            }
+    }
 }
 
 #endif
